@@ -68,9 +68,11 @@
   .stat b{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em}
   .stat span{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 
-  .editor-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-  .editor-actions .ghost-btn{min-width:0;padding:11px 4px;font-size:13px}
-  .editor-actions .ghost-btn svg{width:16px;height:16px}
+  /* Limpar fica colado no roteiro, no topo da caixa de texto */
+  .card-head{display:flex;align-items:center;gap:10px}
+  .card-head h2{flex:1;min-width:0}
+  .clear-btn{flex:none;padding:9px 14px;border-radius:999px;font-size:13px}
+  .clear-btn svg{width:16px;height:16px}
 
   /* settings */
   .field{margin-bottom:18px}
@@ -193,14 +195,18 @@
   .track .w.current.hl{color:#ffd60a}
 
   .voice-dot{position:absolute;top:calc(76px + env(safe-area-inset-top,0px));right:14px;z-index:21;
-    width:40px;height:40px;border-radius:50%;display:none;align-items:center;justify-content:center;
+    width:44px;height:44px;border-radius:50%;display:none;align-items:center;justify-content:center;padding:0;
     background:rgba(20,20,28,.88);border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.55)}
   .voice-dot svg{width:19px;height:19px}
   .voice-dot.on{display:flex}
   .voice-dot.listening{color:var(--good);border-color:rgba(52,211,153,.65);animation:voicePulse 1.4s ease-in-out infinite}
-  .heard{width:fit-content;max-width:100%;margin:0 auto 10px;min-height:19px;text-align:center;
-    color:rgba(255,255,255,.85);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    background:rgba(10,10,16,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 14px}
+  .voice-dot.error{color:#fb7185;border-color:rgba(244,63,94,.7)}
+  /* o que o microfone ouviu fica sempre visível, mesmo com os controles escondidos */
+  .heard{position:absolute;left:50%;transform:translateX(-50%);z-index:21;pointer-events:none;
+    bottom:calc(122px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    width:fit-content;max-width:min(92%,640px);min-height:19px;text-align:center;
+    color:rgba(255,255,255,.92);font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    background:rgba(10,10,16,.78);border:1px solid rgba(52,211,153,.45);border-radius:999px;padding:7px 16px}
   .heard:empty{display:none}
 
   .guide{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none;z-index:5;--guide-half:262px}
@@ -295,7 +301,13 @@
   <div class="layout">
     <!-- Editor -->
     <section class="card" aria-label="Editor de roteiro">
-      <h2>Roteiro</h2>
+      <div class="card-head">
+        <h2>Roteiro</h2>
+        <button class="ghost-btn clear-btn" id="btnClear" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          Limpar
+        </button>
+      </div>
       <p class="sub">Cole ou escreva o texto que você vai ler. Depois toque em <strong style="color:var(--text)">Iniciar leitura</strong>: a tela já vira na horizontal sozinha, é só encaixar o celular deitado no teleprompter.</p>
       <textarea id="script" aria-label="Texto do roteiro" spellcheck="true">Olá! Seja muito bem-vindo.
 
@@ -313,22 +325,6 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
         <div class="stat"><b id="statTime">0:00</b><span>tempo de fala</span></div>
         <div class="stat"><b id="statSpeed">30</b><span>velocidade</span></div>
       </div>
-
-      <div class="editor-actions">
-        <button class="ghost-btn" id="btnImport" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-          Abrir .txt
-        </button>
-        <button class="ghost-btn" id="btnDownload" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 8 5-5 5 5"/><path d="M12 3v12"/></svg>
-          Salvar .txt
-        </button>
-        <button class="ghost-btn" id="btnClear" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
-          Limpar
-        </button>
-      </div>
-      <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
     </section>
 
     <!-- Leitura por voz -->
@@ -364,7 +360,7 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
         </label>
       </div>
 
-      <p class="hint">Funciona melhor falando perto do celular, em ambiente silencioso. O reconhecimento usa o serviço de voz do navegador, então precisa de internet. Se o microfone não abrir dentro de um app, abra esta página no Chrome (Android) ou no Safari atualizado e permita o microfone.</p>
+      <p class="hint">Funciona melhor falando perto do celular, em ambiente silencioso, e precisa de internet. Na leitura, a faixa verde mostra o que o microfone ouviu e a palavra atual fica destacada. Se travar, toque no ícone do microfone na tela de leitura para religar. Se o microfone não abrir dentro de um app, abra esta página no Chrome (Android) ou no Safari atualizado e permita o microfone.</p>
     </section>
 
     <!-- Settings -->
@@ -463,12 +459,12 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
 
   <div class="toast" id="stageToast"></div>
 
-  <div class="voice-dot" id="voiceDot" aria-hidden="true">
+  <button class="voice-dot" id="voiceDot" type="button" aria-label="Reiniciar o microfone">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
-  </div>
+  </button>
+  <div class="heard" id="heardText" aria-live="polite"></div>
 
   <div class="stage-ui" id="stageUi">
-    <div class="heard" id="heardText" aria-live="polite"></div>
     <div class="ctl-row">
       <div class="ctl-group">
         <button class="ctl" id="btnRestart" type="button" aria-label="Voltar ao início">
@@ -533,7 +529,15 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
   var recognition=null, listening=false, wantListening=false;
   var testMode=false, testHeard=false, testTimer=null, countdownActive=false;
   var voiceWords=[], voiceIndex=0, paintedIndex=-1, targetPos=0;
-  var processedCounts={}, restartTimes=[];
+  /* ciclo de vida do reconhecimento: o Android/iPhone encerram a escuta a
+     cada frase, então ela precisa religar sozinha — sem nunca chamar
+     start() por cima de uma sessão que ainda está abrindo/fechando
+     (isso lança erro e matava o microfone em silêncio). */
+  var recState="idle"; /* idle | starting | listening | stopping */
+  var recRetryTimer=null, recStopTimer=null, lastStartAttempt=0;
+  var endsWithoutResult=0, micError=false, micHintShown=false;
+  var segmentState={}; /* trecho reconhecido -> {start, skip} no roteiro */
+  var lastAdvanceAt=0, lastHeardAt=0;
 
   var scriptEl=$("script"), stage=$("stage"), track=$("track"), mirrorWrap=$("mirrorWrap");
 
@@ -604,6 +608,7 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     var dot=$("voiceDot");
     dot.classList.toggle("on", voiceStage && stage.classList.contains("open"));
     dot.classList.toggle("listening", listening);
+    dot.classList.toggle("error", micError);
   }
   $("tglVoice").addEventListener("change", function(){
     state.voice=this.checked;
@@ -665,22 +670,19 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
       setVoiceStatus(defaultVoiceStatus(), "error");
       return;
     }
-    testMode=true; testHeard=false; wantListening=false;
+    testMode=true; testHeard=false; micError=false;
     setVoiceStatus("Ouvindo… fale uma frase do seu roteiro.", "listening");
     updateVoiceUI();
-    if(!startRecognition()){
-      testMode=false; updateVoiceUI();
-      return;
-    }
+    ensureRecRunning(); /* direto no toque: o navegador exige o gesto */
     clearTimeout(testTimer);
-    testTimer=setTimeout(stopTest, 9000);
+    testTimer=setTimeout(stopTest, 12000);
   });
   function stopTest(){
     clearTimeout(testTimer);
     if(testMode){
       testMode=false;
-      stopRecognition();
-      if(!testHeard) setVoiceStatus(defaultVoiceStatus(), state.voice ? "ok" : "idle");
+      if(!wantListening) stopRecognition();
+      if(!testHeard && !micError) setVoiceStatus(defaultVoiceStatus(), state.voice ? "ok" : "idle");
     }
     updateVoiceUI();
   }
@@ -712,23 +714,6 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     if(!scriptEl.value.trim()){ showAppToast("O roteiro já está vazio."); return; }
     clearedBackup=scriptEl.value; scriptEl.value=""; updateStats(); scriptEl.focus();
     showAppToast("Roteiro apagado.", true);
-  });
-  $("btnImport").addEventListener("click", function(){ $("fileInput").click(); });
-  $("fileInput").addEventListener("change", function(){
-    var f=this.files && this.files[0]; if(!f) return;
-    var reader=new FileReader();
-    reader.onload=function(){ scriptEl.value=String(reader.result||""); updateStats(); showAppToast("Roteiro aberto: "+f.name); };
-    reader.readAsText(f);
-    this.value="";
-  });
-  $("btnDownload").addEventListener("click", function(){
-    if(!scriptEl.value.trim()){ showAppToast("Escreva o roteiro antes de salvar."); return; }
-    var blob=new Blob([scriptEl.value],{type:"text/plain;charset=utf-8"});
-    var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob); a.download="roteiro-teleprompter.txt";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-    showAppToast("Roteiro salvo em .txt no seu aparelho.");
   });
   $("btnFullscreen").addEventListener("click", function(){
     if(document.fullscreenElement){ document.exitFullscreen().catch(function(){}); }
@@ -822,11 +807,12 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     if(snap) pos=targetPos;
   }
   function resetVoicePosition(){
-    voiceIndex=0; targetPos=0;
+    voiceIndex=0; targetPos=0; lastAdvanceAt=Date.now();
     if(state.voice && voiceSupported) paintWords();
   }
   function jumpWords(delta){
     if(!voiceWords.length) return;
+    lastAdvanceAt=Date.now();
     voiceIndex=Math.min(Math.max(0, voiceIndex+delta), voiceWords.length);
     paintWords(); syncTargetToWord(!playing); applyPos();
     showStageToast(delta<0 ? "Voltou "+Math.abs(delta)+" palavras" : "Avançou "+delta+" palavras");
@@ -869,39 +855,55 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     }
     return false;
   }
-  function advanceWithTokens(tokens){
+  /* Simula o avanço a partir de uma posição, sem mexer no destaque.
+     Rodar de novo a cada atualização do reconhecimento (que revisa as
+     palavras enquanto você fala) mantém o destaque colado na sua fala,
+     inclusive na palavra que ainda está se formando. */
+  function simulateAdvance(startIdx, tokens, isFinal){
     tokens=tokens.filter(function(t){ return t && !FILLER_WORDS[t]; });
-    var t=0, advanced=false;
-    while(t<tokens.length && voiceIndex<voiceWords.length){
+    var idx=startIdx, t=0;
+    while(t<tokens.length && idx<voiceWords.length){
       var s=tokens[t];
-      if(wordsMatch(s, voiceWords[voiceIndex].norm)){
-        voiceIndex++; t++; advanced=true; continue;
+      if(wordsMatch(s, voiceWords[idx].norm)){ idx++; t++; continue; }
+      /* palavra com hífen: o reconhecimento junta ("bemvindo") o que no
+         roteiro são duas ("bem" + "vindo"), ou separa o que está junto */
+      if(idx+1<voiceWords.length){
+        var joined=voiceWords[idx].norm+voiceWords[idx+1].norm;
+        if(s===joined){ idx+=2; t++; continue; }
+        if(s.length>voiceWords[idx].norm.length && joined.indexOf(s)===0){ idx++; t++; continue; }
       }
+      if(t+1<tokens.length && s+tokens[t+1]===voiceWords[idx].norm){ idx++; t+=2; continue; }
       /* pulou uma palavra do roteiro (ou o reconhecimento perdeu uma) */
-      if(voiceIndex+1<voiceWords.length && wordsMatch(s, voiceWords[voiceIndex+1].norm) &&
-         (s.length>=4 || (t+1<tokens.length && voiceIndex+2<voiceWords.length &&
-           wordsMatch(tokens[t+1], voiceWords[voiceIndex+2].norm)))){
-        voiceIndex+=2; t++; advanced=true; continue;
+      if(idx+1<voiceWords.length && wordsMatch(s, voiceWords[idx+1].norm) &&
+         (s.length>=4 || (t+1<tokens.length && idx+2<voiceWords.length &&
+           wordsMatch(tokens[t+1], voiceWords[idx+2].norm)))){
+        idx+=2; t++; continue;
       }
-      /* improvisou ou pulou um trecho: procura a frase um pouco à frente */
+      /* improvisou ou pulou um trecho: procura a frase um pouco à frente.
+         Salto com uma palavra só exige palavra longa e já confirmada
+         (não é a última, ainda se formando, de um trecho parcial). */
       var jumped=false;
-      var maxK=Math.min(voiceWords.length-1, voiceIndex+16);
-      for(var k=voiceIndex+2;k<=maxK;k++){
+      var maxK=Math.min(voiceWords.length-1, idx+16);
+      for(var k=idx+2;k<=maxK;k++){
         if(!wordsMatch(s, voiceWords[k].norm)) continue;
         if(t+1<tokens.length){
           if(k+1<voiceWords.length && wordsMatch(tokens[t+1], voiceWords[k+1].norm)){
-            voiceIndex=k+2; t+=2; advanced=true; jumped=true; break;
+            idx=k+2; t+=2; jumped=true; break;
           }
-        }else if(s.length>=6){
-          voiceIndex=k+1; t++; advanced=true; jumped=true; break;
+        }else if(isFinal && s.length>=6){
+          idx=k+1; t++; jumped=true; break;
         }
       }
       if(jumped) continue;
       t++; /* palavra fora do roteiro: ignora e espera a próxima */
     }
-    if(advanced){
-      paintWords(); syncTargetToWord(false); applyPos();
-    }
+    return idx;
+  }
+  function advanceVoiceTo(newIndex){
+    if(newIndex<=voiceIndex) return;
+    voiceIndex=Math.min(newIndex, voiceWords.length);
+    lastAdvanceAt=Date.now();
+    paintWords(); syncTargetToWord(false); applyPos();
   }
   function ensureRecognition(){
     if(!voiceSupported) return null;
@@ -910,55 +912,100 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     recognition=new SR();
     recognition.continuous=true;
     recognition.interimResults=true;
-    recognition.maxAlternatives=1;
-    recognition.onstart=function(){ listening=true; updateVoiceUI(); };
+    recognition.maxAlternatives=3; /* alternativas ajudam a casar com o roteiro */
+    recognition.onstart=function(){
+      recState="listening"; listening=true; micError=false;
+      updateVoiceUI();
+    };
     recognition.onresult=handleRecResult;
     recognition.onerror=handleRecError;
     recognition.onend=handleRecEnd;
     return recognition;
   }
-  function startRecognition(){
+  function recWanted(){
+    return testMode || (wantListening && state.voice && stage.classList.contains("open"));
+  }
+  /* Liga a escuta se ela deveria estar ligada. Se uma sessão ainda está
+     abrindo ou fechando, espera o onend — nunca chama start() por cima,
+     que é o erro que deixava o microfone morto sem avisar. */
+  function ensureRecRunning(){
+    if(!voiceSupported || !recWanted()) return;
+    if(recState==="starting" || recState==="listening" || recState==="stopping") return;
     var rec=ensureRecognition();
-    if(!rec) return false;
-    if(listening) return true;
+    if(!rec) return;
     rec.lang=state.lang;
-    processedCounts={};
-    try{ rec.start(); return true; }
-    catch(e){
-      setVoiceStatus("Não consegui abrir o microfone. Toque em Testar microfone para verificar a permissão.", "error");
-      return false;
+    segmentState={}; /* sessão nova: os trechos recomeçam do zero */
+    lastStartAttempt=Date.now();
+    try{
+      rec.start();
+      recState="starting";
+    }catch(e){
+      recState="idle";
+      scheduleRecRetry(450); /* tenta de novo sozinho, sem desistir */
     }
   }
+  function scheduleRecRetry(delay){
+    clearTimeout(recRetryTimer);
+    recRetryTimer=setTimeout(function(){
+      if(recWanted()) ensureRecRunning();
+    }, delay);
+  }
   function stopRecognition(){
-    if(recognition && listening){
+    clearTimeout(recRetryTimer);
+    if(recognition && (recState==="listening" || recState==="starting")){
+      recState="stopping";
       try{ recognition.stop(); }catch(e){}
+      /* se o onend não vier, libera para a próxima tentativa */
+      clearTimeout(recStopTimer);
+      recStopTimer=setTimeout(function(){
+        if(recState==="stopping"){
+          recState="idle";
+          if(recWanted()) ensureRecRunning();
+        }
+      }, 1400);
+    }else if(recState!=="stopping"){
+      recState="idle";
     }
     listening=false;
     updateVoiceUI();
   }
   function handleRecResult(e){
-    restartTimes=[];
+    endsWithoutResult=0;
     var heard="";
     for(var i=e.resultIndex;i<e.results.length;i++){
       var res=e.results[i];
       var transcript=(res[0] && res[0].transcript) || "";
       if(transcript.trim()) heard=transcript.trim();
-      if(testMode) continue;
-      var tokens=transcript.trim().split(/\s+/).filter(Boolean);
-      if(!res.isFinal) tokens=tokens.slice(0,-1); /* última palavra ainda se formando */
-      if(countdownActive){ processedCounts[i]=tokens.length; continue; } /* ignora a fala da contagem */
-      var already=processedCounts[i]||0;
-      if(tokens.length>already){
-        var fresh=tokens.slice(already).map(normalizeWord);
-        processedCounts[i]=tokens.length;
-        advanceWithTokens(fresh);
+      if(testMode || !transcript.trim()) continue;
+      var seg=segmentState[i];
+      if(!seg) seg=segmentState[i]={start:voiceIndex, skip:0};
+      if(countdownActive){
+        /* ignora o que foi falado durante a contagem 3, 2, 1 */
+        seg.start=voiceIndex;
+        seg.skip=transcript.trim().split(/\s+/).filter(Boolean).length;
+        continue;
       }
+      /* testa as alternativas do reconhecimento e fica com a que
+         avança mais no roteiro — a palavra certa costuma estar nelas */
+      var best=voiceIndex;
+      for(var a=0;a<res.length;a++){
+        var alt=(res[a] && res[a].transcript) || "";
+        if(!alt.trim()) continue;
+        var tokens=alt.trim().split(/\s+/).filter(Boolean)
+          .slice(seg.skip).map(normalizeWord);
+        var end=simulateAdvance(seg.start, tokens, !!res.isFinal);
+        if(end>best) best=end;
+      }
+      advanceVoiceTo(best);
     }
     if(heard && !countdownActive){
+      lastHeardAt=Date.now();
       $("heardText").textContent="Ouvi: "+heard;
-      if(testMode){
+      if(testMode && !testHeard){
         testHeard=true;
         setVoiceStatus("Ouvi: “"+heard+"” — microfone funcionando. Pode iniciar a leitura.", "ok");
+        clearTimeout(testTimer);
+        testTimer=setTimeout(stopTest, 1600);
       }
     }
   }
@@ -966,47 +1013,57 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     var err=e && e.error;
     if(err==="no-speech" || err==="aborted") return; /* o onend religa sozinho */
     if(err==="not-allowed" || err==="service-not-allowed" || err==="audio-capture"){
-      wantListening=false;
+      wantListening=false; micError=true;
       if(testMode){ testMode=false; clearTimeout(testTimer); }
-      setVoiceStatus("Microfone bloqueado ou não encontrado. Permita o acesso ao microfone nas configurações do navegador/app e tente de novo.", "error");
+      setVoiceStatus("Microfone bloqueado ou não encontrado. Permita o acesso ao microfone nas configurações do navegador/app e tente de novo. Se você abriu dentro de um app, abra esta página no Chrome (Android) ou no Safari.", "error");
       if(stage.classList.contains("open")){
         clearInterval(countTimer); countdownActive=false;
         $("countdown").classList.remove("on");
         pause(); showControls(false);
-        showStageToast("Microfone bloqueado — permita o acesso", 3200);
+        showStageToast("Microfone bloqueado — permita o acesso", 3600);
       }
       updateVoiceUI();
       return;
     }
     if(err==="network"){
-      setVoiceStatus("Sem conexão para reconhecer a voz. Verifique a internet do celular.", "error");
-      if(stage.classList.contains("open")) showStageToast("Sem internet para a voz", 2600);
+      setVoiceStatus("Sem conexão para reconhecer a voz. Verifique a internet do celular — continuo tentando.", "error");
+      if(stage.classList.contains("open")) showStageToast("Sem internet para a voz — tentando de novo…", 2600);
+      /* o onend religa; se a internet voltar, a leitura acompanha de novo */
     }
   }
   function handleRecEnd(){
+    clearTimeout(recStopTimer);
+    recState="idle";
     listening=false;
-    if(testMode){
-      testMode=false; clearTimeout(testTimer);
-      if(!testHeard) setVoiceStatus(defaultVoiceStatus(), state.voice ? "ok" : "idle");
-      updateVoiceUI();
-      return;
-    }
     updateVoiceUI();
-    if(wantListening && playing && state.voice && stage.classList.contains("open")){
-      var now=Date.now();
-      restartTimes=restartTimes.filter(function(ts){ return now-ts<10000; });
-      restartTimes.push(now);
-      if(restartTimes.length>7){
-        wantListening=false;
-        pause(); showControls(false);
-        showStageToast("Não consegui ouvir. Toque para tentar de novo.", 3200);
-        return;
+    if(!recWanted()) return;
+    /* O aparelho encerra a escuta a cada frase/pausa: religa na hora,
+       inclusive durante a contagem. Se ficar encerrando sem ouvir nada,
+       espaça as tentativas e avisa — mas nunca desiste em silêncio. */
+    endsWithoutResult++;
+    if(endsWithoutResult>14 && !micHintShown){
+      micHintShown=true;
+      if(stage.classList.contains("open")){
+        showStageToast("Não estou ouvindo — fale perto do celular", 3200);
       }
-      setTimeout(function(){
-        if(wantListening && playing && stage.classList.contains("open")) startRecognition();
-      }, 300);
     }
+    var delay=Math.min(90*Math.pow(2, Math.min(endsWithoutResult,3)), 900);
+    scheduleRecRetry(delay);
   }
+  /* Vigia: se a escuta deveria estar ligada e não está (erro ao religar,
+     sessão que não abriu), tenta de novo. É o que impede o microfone de
+     ficar morto no meio da gravação. */
+  setInterval(function(){
+    if(!voiceSupported || !recWanted()) return;
+    if(recState==="idle" && Date.now()-lastStartAttempt>900){
+      ensureRecRunning();
+    }else if(recState==="starting" && Date.now()-lastStartAttempt>5000){
+      /* sessão travada abrindo: fecha e tenta outra */
+      recState="idle";
+      try{ recognition.abort(); }catch(e){}
+      scheduleRecRetry(400);
+    }
+  }, 1000);
   function refreshStageStyle(){
     track.style.width=state.width+"%";
     /* letra proporcional à tela (já considerando a rotação), sem estourar */
@@ -1069,6 +1126,15 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     if(dt>0.25) dt=0.25;
     elapsed+=dt;
     if(state.voice && voiceSupported){
+      /* Você está falando, mas o reconhecimento não casou com o roteiro
+         (improviso, palavra diferente): anda devagarzinho para o texto
+         não travar. Quando casar de novo, volta a seguir a sua fala. */
+      var nowMs=Date.now();
+      if(voiceWords.length && voiceIndex<voiceWords.length && lastHeardAt &&
+         nowMs-lastHeardAt<1600 && lastAdvanceAt && nowMs-lastAdvanceAt>4500){
+        advanceVoiceTo(voiceIndex+1);
+        lastAdvanceAt=nowMs-2000;
+      }
       /* modo voz: o texto desliza até a palavra que você está falando e espera */
       var diff=targetPos-pos;
       if(Math.abs(diff)>0.5) pos+=diff*Math.min(1, dt*5);
@@ -1102,10 +1168,13 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     }else if(pos>=maxPos && maxPos>0){ pos=0; elapsed=0; }
     $("endcard").classList.remove("on");
     playing=true; lastTs=null; setPlayingUI(); showControls(true);
+    lastAdvanceAt=Date.now();
     if(state.voice){
       if(voiceSupported){
-        wantListening=true;
-        if(startRecognition()) showStageToast("Ouvindo você… fale normalmente");
+        wantListening=true; micError=false;
+        endsWithoutResult=0; micHintShown=false;
+        ensureRecRunning();
+        showStageToast("Ouvindo você… fale normalmente");
       }else{
         showStageToast("Voz não suportada neste navegador — rolagem manual", 3000);
       }
@@ -1136,21 +1205,28 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
       showAppToast("Escreva ou cole o roteiro antes de iniciar.");
       scriptEl.focus(); return;
     }
-    if(testMode) stopTest();
+    if(testMode){ testMode=false; clearTimeout(testTimer); }
     buildTrack();
     stage.classList.add("open");
     document.body.style.overflow="hidden";
     pos=0; elapsed=0;
+    micError=false; micHintShown=false; endsWithoutResult=0;
+    lastAdvanceAt=Date.now(); lastHeardAt=0;
     $("heardText").textContent=state.voice && voiceSupported ? "Fale a primeira frase do roteiro…" : "";
     applyAutoLandscape();
     refreshStageStyle();
     requestWake();
     lockLandscape();
-    pause(); setPlayingUI(); updateVoiceUI();
-    /* abre o microfone já no toque do botão (permissão) e ignora a fala da contagem */
+    playing=false;
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId=null; lastTs=null;
+    setPlayingUI(); updateVoiceUI();
+    /* abre o microfone já no toque do botão (permissão e gesto que o
+       navegador exige) e ignora a fala da contagem; se ele encerrar
+       durante a contagem, religa sozinho */
     if(state.voice && voiceSupported){
       wantListening=true;
-      startRecognition();
+      ensureRecRunning();
     }
     if(state.countdown){
       countdownActive=true;
@@ -1198,6 +1274,20 @@ Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
     pos=0; elapsed=0; applyPos(); play();
   });
   $("btnPlayPause").addEventListener("click", function(e){ e.stopPropagation(); togglePlay(); });
+  /* tocar no microfone religa a escuta na hora (e retoma a leitura) */
+  $("voiceDot").addEventListener("click", function(e){
+    e.stopPropagation();
+    if(!(state.voice && voiceSupported)) return;
+    micError=false; endsWithoutResult=0; micHintShown=false;
+    if(!playing && !countdownActive){ play(); }
+    else{
+      wantListening=true;
+      ensureRecRunning();
+      showStageToast("Microfone ligado — fale normalmente");
+    }
+    updateVoiceUI();
+    showControls(true);
+  });
   $("btnRestart").addEventListener("click", function(e){
     e.stopPropagation(); resetVoicePosition();
     pos=0; elapsed=0; applyPos();
