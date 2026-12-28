@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Teleprompter Studio Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#08080b; --panel:#111117; --panel2:#17171f; --line:#262632;
+    --text:#f5f5f7; --muted:#9b9bab; --accent:#7c5cff; --accent2:#9d86ff;
+    --good:#34d399; --radius:20px;
+    /* proporção de celular: coluna única, largura de aparelho */
+    --app-width:430px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overflow-x:hidden}
+  body{
+    background:#040406;
+    color:var(--text); font-family:"Manrope",system-ui,-apple-system,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    min-height:100dvh;
+  }
+  button{font-family:inherit; cursor:pointer; min-height:44px}
+  .wrap{
+    max-width:var(--app-width);margin:0 auto;min-height:100dvh;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 14px 118px;
+    background:radial-gradient(520px 340px at 90% -6%, rgba(124,92,255,.18), transparent 60%), var(--bg);
+    border-left:1px solid var(--line);border-right:1px solid var(--line);
+  }
+  @media(max-width:432px){ .wrap{border-left:none;border-right:none} }
+
+  /* top status row */
+  .topbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:14px}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);
+    border-radius:999px;background:var(--panel);font-size:12.5px;font-weight:700;color:var(--muted);
+    min-width:0;white-space:nowrap;overflow:hidden}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:none}
+  .pill strong{color:var(--text)}
+  .topbar .spacer{flex:1;min-width:0}
+  .ghost-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;border-radius:12px;
+    border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:700;font-size:13.5px;white-space:nowrap}
+  .ghost-btn:active{background:var(--panel2)}
+  .ghost-btn svg{width:18px;height:18px;flex:none}
+
+  /* sempre uma coluna, como num app de celular */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h2{margin:0 0 4px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .card .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.45}
+
+  textarea{
+    width:100%;height:clamp(220px,30dvh,300px);resize:vertical;border:1px solid var(--line);border-radius:14px;
+    background:#0b0b10;color:var(--text);padding:15px;font-size:16.5px;line-height:1.6;
+    font-family:"Atkinson Hyperlegible","Manrope",sans-serif;outline:none;
+  }
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+  .hint{color:var(--muted);font-size:12.5px;line-height:1.55;margin-top:10px}
+  .hint code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--accent2);font-size:12px}
+
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .stat{background:#0b0b10;border:1px solid var(--line);border-radius:14px;padding:11px 4px;text-align:center}
+  .stat b{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em}
+  .stat span{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+
+  .editor-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .editor-actions .ghost-btn{min-width:0;padding:11px 4px;font-size:13px}
+  .editor-actions .ghost-btn svg{width:16px;height:16px}
+
+  /* settings */
+  .field{margin-bottom:18px}
+  .field:last-child{margin-bottom:0}
+  .field-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .field-head label{font-weight:700;font-size:14.5px}
+  .field-head output{font-weight:800;color:var(--accent2);font-size:14px;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;height:48px;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:pan-y}
+
+  .toggle-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;min-height:58px}
+  .toggle-row:first-of-type{border-top:none}
+  .toggle-row .t-text{flex:1}
+  .toggle-row .t-text b{display:block;font-size:14.5px}
+  .toggle-row .t-text span{font-size:12.5px;color:var(--muted);line-height:1.4;display:block;margin-top:1px}
+  .switch{position:relative;width:52px;height:32px;flex:none}
+  .switch input{position:absolute;inset:0;margin:0;cursor:pointer;z-index:2;
+    appearance:none;-webkit-appearance:none;background:transparent;border:none;color:transparent}
+  .switch input:focus{outline:none}
+  .switch i{position:absolute;inset:0;background:#2a2a38;border-radius:999px;transition:background .2s}
+  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;
+    background:#fff;transition:transform .2s}
+  .switch input:checked + i{background:var(--accent)}
+  .switch input:checked + i::after{transform:translateX(20px)}
+  .switch input:focus-visible + i{box-shadow:0 0 0 3px rgba(124,92,255,.4)}
+
+  .swatches{display:flex;gap:10px}
+  .swatch{width:48px;height:48px;border-radius:14px;border:2px solid var(--line);background:#0b0b10;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;padding:0}
+  .swatch[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.3)}
+
+  .mirror-preview{margin-top:14px;border:1px dashed #34344a;border-radius:14px;background:#000;
+    padding:16px 14px;overflow:hidden;text-align:center}
+  .mirror-preview .mp-label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .mirror-preview .mp-text{font-family:"Atkinson Hyperlegible",sans-serif;font-size:20px;font-weight:700;line-height:1.35;transition:transform .25s}
+  .mirror-preview .mp-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+
+  /* leitura por voz */
+  .voice-head{display:flex;align-items:flex-start;gap:12px}
+  .voice-icon{width:44px;height:44px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;
+    background:rgba(124,92,255,.16);color:var(--accent2);border:1px solid rgba(124,92,255,.35)}
+  .voice-icon svg{width:22px;height:22px}
+  .voice-title{flex:1;min-width:0}
+  .voice-title h2{margin:2px 0 3px}
+  .voice-title .sub{margin:0}
+  .voice-head .switch{margin-top:6px}
+  .voice-status{display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:12px 13px;border-radius:14px;
+    background:#0b0b10;border:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--muted)}
+  .voice-status .vs-dot{width:9px;height:9px;border-radius:50%;background:#55556a;flex:none;margin-top:5px}
+  .voice-status[data-kind="ok"] .vs-dot{background:var(--good)}
+  .voice-status[data-kind="listening"] .vs-dot{background:var(--good);animation:voicePulse 1.2s ease-in-out infinite}
+  .voice-status[data-kind="error"]{color:#fda4af;border-color:rgba(244,63,94,.4)}
+  .voice-status[data-kind="error"] .vs-dot{background:#fb7185}
+  @keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}50%{box-shadow:0 0 0 7px rgba(52,211,153,0)}}
+  .voice-actions{display:grid;grid-template-columns:1.05fr .95fr;gap:8px;margin-top:12px}
+  .voice-actions .ghost-btn{min-width:0;padding:11px 6px;font-size:13px}
+  .lang-wrap{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;
+    background:var(--panel);padding:0 10px;min-height:46px;min-width:0}
+  .lang-wrap span{font-size:12px;font-weight:700;color:var(--muted);flex:none}
+  .lang-wrap select{flex:1;min-width:0;background:transparent;border:none;color:var(--text);
+    font-family:inherit;font-weight:700;font-size:13px;outline:none;min-height:44px}
+  .lang-wrap select option{background:#17171f;color:var(--text)}
+  .field.dim{opacity:.42}
+
+  /* horizontal automática ao iniciar */
+  .landscape-note{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border-radius:14px;
+    background:#0b0b10;border:1px solid var(--line);margin-bottom:18px}
+  .landscape-note svg{width:22px;height:22px;flex:none;color:var(--accent2);margin-top:1px}
+  .landscape-note p{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+  .landscape-note strong{color:var(--text)}
+
+  /* celular deitado: editor aproveita a largura */
+  @media (orientation:landscape) and (max-height:560px){
+    .wrap{max-width:980px;padding-bottom:104px}
+    .layout{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:start}
+    .layout > section:first-child{grid-row:span 2}
+    textarea{height:clamp(180px,42dvh,300px)}
+    .startbar-inner{max-width:min(560px,calc(100vw - 28px))}
+  }
+
+  /* sticky start bar */
+  .startbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;pointer-events:none;
+    padding:14px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:linear-gradient(to top, rgba(8,8,11,.97) 70%, rgba(8,8,11,0));
+  }
+  .startbar-inner{max-width:calc(var(--app-width) - 28px);margin:0 auto;display:flex;align-items:stretch}
+  .start-btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:10px;border:none;border-radius:16px;pointer-events:auto;
+    background:var(--accent);color:#fff;font-size:17px;font-weight:800;padding:16px;min-height:62px;
+    box-shadow:0 10px 30px rgba(124,92,255,.35);
+  }
+  .start-btn:active{background:#6a4bf0}
+  .start-btn svg{width:22px;height:22px}
+  .start-meta{display:none}
+
+  /* ===== prompter stage ===== */
+  .stage{position:fixed;inset:0;z-index:100;background:#000;display:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  .stage.open{display:block}
+  /* giro automático da leitura para a horizontal (celular deitado no prompt) */
+  .stage-rot{position:absolute;left:50%;top:50%;width:100vw;height:100vh;width:100dvw;height:100dvh;
+    transform:translate(-50%,-50%) rotate(0deg);transition:transform .3s ease;overflow:hidden;container-type:size}
+  .stage-rot.sideways{width:100vh;height:100vw;width:100dvh;height:100dvw}
+  .mirror-wrap{position:absolute;inset:0;overflow:hidden}
+  /* texto na largura de leitura do celular, mesmo em tela maior */
+  .track{margin:0 auto;max-width:520px;padding:46dvh 0 58dvh;padding:46cqh 0 58cqh;will-change:transform}
+  .stage.landscape-geom .track{max-width:740px}
+  .stage.landscape-geom .stage-top,.stage.landscape-geom .ctl-row{max-width:740px}
+  .track p{
+    margin:0 0 .9em;text-align:center;font-family:"Atkinson Hyperlegible","Manrope",sans-serif;
+    font-weight:700;letter-spacing:.005em;overflow-wrap:break-word;
+  }
+  .track p.scene{color:var(--accent2);text-transform:uppercase;letter-spacing:.14em;font-size:.55em;margin-top:1.4em}
+  .track .hl{color:#ffd60a}
+  .track .pause-tag{color:#000;background:#ffd60a;border-radius:.35em;padding:.05em .45em;font-size:.6em;
+    font-weight:800;letter-spacing:.1em;vertical-align:middle;white-space:nowrap}
+  /* acompanhamento por voz: palavra atual destacada, já lidas apagadas */
+  .track .w{border-radius:.16em;transition:opacity .25s,color .25s,background-color .25s}
+  .track .w.read{opacity:.36}
+  .track .w.current{background:var(--accent);color:#fff;box-shadow:0 0 0 .11em var(--accent)}
+  .track .w.current.hl{color:#ffd60a}
+
+  .voice-dot{position:absolute;top:calc(76px + env(safe-area-inset-top,0px));right:14px;z-index:21;
+    width:40px;height:40px;border-radius:50%;display:none;align-items:center;justify-content:center;
+    background:rgba(20,20,28,.88);border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.55)}
+  .voice-dot svg{width:19px;height:19px}
+  .voice-dot.on{display:flex}
+  .voice-dot.listening{color:var(--good);border-color:rgba(52,211,153,.65);animation:voicePulse 1.4s ease-in-out infinite}
+  .heard{width:fit-content;max-width:100%;margin:0 auto 10px;min-height:19px;text-align:center;
+    color:rgba(255,255,255,.85);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    background:rgba(10,10,16,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 14px}
+  .heard:empty{display:none}
+
+  .guide{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none;z-index:5;--guide-half:262px}
+  .stage.landscape-geom .guide{--guide-half:382px}
+  .guide .line{position:absolute;left:50%;width:min(88%,470px);transform:translateX(-50%);top:0;border-top:1px solid rgba(255,255,255,.14)}
+  .stage.landscape-geom .guide .line{width:min(88%,740px)}
+  .guide .arrow{position:absolute;top:0;transform:translateY(-50%);width:0;height:0}
+  .guide .arrow.left{left:max(8px,calc(50% - var(--guide-half)));border-top:11px solid transparent;border-bottom:11px solid transparent;border-left:16px solid var(--accent)}
+  .guide .arrow.right{right:max(8px,calc(50% - var(--guide-half)));border-top:11px solid transparent;border-bottom:11px solid transparent;border-right:16px solid var(--accent)}
+  .guide.off{display:none}
+
+  .progress{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.12);z-index:20}
+  .progress i{display:block;height:100%;width:0;background:var(--accent)}
+
+  .stage-ui{position:absolute;left:0;right:0;bottom:0;z-index:20;
+    padding:14px 14px calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:linear-gradient(to top, rgba(0,0,0,.92) 55%, rgba(0,0,0,0));
+    transition:opacity .3s}
+  .stage-ui.hidden{opacity:0;pointer-events:none}
+  .stage-top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;
+    max-width:var(--app-width);margin:0 auto;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px;
+    background:linear-gradient(to bottom, rgba(0,0,0,.85), rgba(0,0,0,0));transition:opacity .3s}
+  .stage-top.hidden{opacity:0;pointer-events:none}
+  .stage-top .clock{font-weight:800;font-variant-numeric:tabular-nums;font-size:15px;color:#fff}
+  .stage-top .clock span{color:rgba(255,255,255,.55);font-weight:600}
+  .stage-top .spacer{flex:1}
+
+  .ctl-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;
+    max-width:var(--app-width);margin:0 auto}
+  .ctl{
+    width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+    background:rgba(20,20,28,.9);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;flex:none;
+  }
+  .ctl:active{background:rgba(124,92,255,.5)}
+  .ctl svg{width:23px;height:23px}
+  .ctl.main{width:68px;height:68px;background:var(--accent);border-color:transparent}
+  .ctl.main svg{width:29px;height:29px}
+  .ctl.small{width:48px;height:48px}
+  .ctl.small svg{width:20px;height:20px}
+  .ctl-label{text-align:center;color:rgba(255,255,255,.6);font-size:10.5px;font-weight:700;margin-top:5px}
+  @media(max-width:350px){
+    .ctl{width:48px;height:48px}
+    .ctl.main{width:62px;height:62px}
+    .ctl-row{gap:6px}
+  }
+  .ctl-group{display:flex;flex-direction:column;align-items:center}
+
+  .countdown{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72)}
+  .countdown.on{display:flex}
+  .countdown b{font-size:min(52vw,34dvh);line-height:1;font-weight:800;color:#fff;font-family:"Manrope",sans-serif}
+
+  .toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:25;background:rgba(20,20,28,.94);
+    border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:16px;padding:10px 18px;border-radius:999px;
+    opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .toast.on{opacity:1}
+
+  .endcard{position:absolute;inset:0;z-index:28;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:20px}
+  .endcard.on{display:flex}
+  .endcard .box{text-align:center;max-width:340px;width:100%}
+  .endcard h3{margin:0 0 6px;font-size:26px;font-weight:800}
+  .endcard p{margin:0 0 20px;color:rgba(255,255,255,.65);font-size:15px}
+  .endcard button{width:100%;border-radius:14px;font-size:16px;font-weight:800;padding:15px;margin-bottom:10px}
+  .endcard .again{background:var(--accent);color:#fff;border:none}
+  .endcard .exit{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
+
+  .app-toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:60;background:#1d1d28;
+    border:1px solid var(--line);color:var(--text);font-weight:700;font-size:14px;padding:12px 16px;border-radius:14px;
+    display:none;align-items:center;gap:14px;box-shadow:0 14px 40px rgba(0,0,0,.5);
+    width:max-content;max-width:min(calc(var(--app-width) - 28px), calc(100vw - 28px))}
+  .app-toast.on{display:flex}
+  .app-toast button{background:none;border:none;color:var(--accent2);font-weight:800;font-size:14px;padding:6px 2px;min-height:36px}
+
+  @media (prefers-reduced-motion: reduce){
+    .mirror-preview .mp-text,.stage-ui,.stage-top,.toast,.track .w,.stage-rot{transition:none}
+    .voice-dot.listening,.voice-status[data-kind="listening"] .vs-dot{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <span class="pill"><span class="dot"></span><span id="mirrorPill"><strong>Espelhado</strong>&nbsp;· pronto para o vidro</span></span>
+    <span class="spacer"></span>
+    <button class="ghost-btn" id="btnFullscreen" type="button" aria-label="Tela cheia">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      Tela cheia
+    </button>
+  </div>
+
+  <div class="layout">
+    <!-- Editor -->
+    <section class="card" aria-label="Editor de roteiro">
+      <h2>Roteiro</h2>
+      <p class="sub">Cole ou escreva o texto que você vai ler. Depois toque em <strong style="color:var(--text)">Iniciar leitura</strong>: a tela já vira na horizontal sozinha, é só encaixar o celular deitado no teleprompter.</p>
+      <textarea id="script" aria-label="Texto do roteiro" spellcheck="true">Olá! Seja muito bem-vindo.
+
+Este é um roteiro de teste do seu teleprompter. Se o texto está aparecendo invertido no celular, está tudo certo: no vidro do prompt ele vai aparecer normal, bem na frente da câmera.
+
+Fale com calma, olhando sempre para a lente. [pausa]
+
+Use **destaques** para marcar as palavras mais importantes do seu roteiro.
+
+Quando terminar, toque na tela para pausar. Boa gravação!</textarea>
+      <p class="hint">Dicas: <code>**palavra**</code> destaca em amarelo · <code>[pausa]</code> marca uma pausa · linha começando com <code>#</code> vira título de cena. Arraste o dedo na tela de leitura para avançar ou voltar o texto.</p>
+
+      <div class="stats" aria-label="Estatísticas do roteiro">
+        <div class="stat"><b id="statWords">0</b><span>palavras</span></div>
+        <div class="stat"><b id="statTime">0:00</b><span>tempo de fala</span></div>
+        <div class="stat"><b id="statSpeed">30</b><span>velocidade</span></div>
+      </div>
+
+      <div class="editor-actions">
+        <button class="ghost-btn" id="btnImport" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Abrir .txt
+        </button>
+        <button class="ghost-btn" id="btnDownload" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 8 5-5 5 5"/><path d="M12 3v12"/></svg>
+          Salvar .txt
+        </button>
+        <button class="ghost-btn" id="btnClear" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          Limpar
+        </button>
+      </div>
+      <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+    </section>
+
+    <!-- Leitura por voz -->
+    <section class="card" aria-label="Leitura por voz">
+      <div class="voice-head">
+        <span class="voice-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+        </span>
+        <div class="voice-title">
+          <h2>Leitura por voz</h2>
+          <p class="sub">O texto rola acompanhando a sua fala, palavra por palavra. Se você parar de falar, ele espera. A palavra atual fica destacada.</p>
+        </div>
+        <span class="switch"><input type="checkbox" id="tglVoice" checked aria-label="Acompanhar minha voz"><i></i></span>
+      </div>
+
+      <div class="voice-status" id="voiceStatus" data-kind="idle" role="status">
+        <span class="vs-dot" aria-hidden="true"></span>
+        <span id="voiceStatusText">Preparando o reconhecimento de voz…</span>
+      </div>
+
+      <div class="voice-actions">
+        <button class="ghost-btn" id="btnTestMic" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+          <span id="testMicLabel">Testar microfone</span>
+        </button>
+        <label class="lang-wrap"><span>Idioma</span>
+          <select id="selLang" aria-label="Idioma da voz">
+            <option value="pt-BR" selected>Português (BR)</option>
+            <option value="pt-PT">Português (PT)</option>
+            <option value="en-US">English</option>
+            <option value="es-ES">Español</option>
+          </select>
+        </label>
+      </div>
+
+      <p class="hint">Funciona melhor falando perto do celular, em ambiente silencioso. O reconhecimento usa o serviço de voz do navegador, então precisa de internet. Se o microfone não abrir dentro de um app, abra esta página no Chrome (Android) ou no Safari atualizado e permita o microfone.</p>
+    </section>
+
+    <!-- Settings -->
+    <aside class="card" aria-label="Ajustes de leitura">
+      <h2>Ajustes</h2>
+      <p class="sub">Deixe a leitura do seu jeito. Dá para mudar velocidade e fonte também durante a gravação.</p>
+
+      <div class="landscape-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="2.5"/><path d="M18.5 11v2"/></svg>
+        <p><strong>Horizontal automática.</strong> Ao iniciar a leitura, a tela já vira deitada sozinha — sem precisar escolher rotação. É só encaixar o celular no teleprompter.</p>
+      </div>
+
+      <div class="field" id="fieldSpeed">
+        <div class="field-head"><label for="rngSpeed">Velocidade</label><output id="outSpeed">30</output></div>
+        <input type="range" id="rngSpeed" min="1" max="100" step="1" value="30">
+      </div>
+      <div class="field">
+        <div class="field-head"><label for="rngFont">Tamanho da letra</label><output id="outFont">44</output></div>
+        <input type="range" id="rngFont" min="26" max="76" step="1" value="44">
+      </div>
+      <div class="field">
+        <div class="field-head"><label for="rngLine">Espaçamento das linhas</label><output id="outLine">1,4</output></div>
+        <input type="range" id="rngLine" min="110" max="190" step="5" value="140">
+      </div>
+      <div class="field">
+        <div class="field-head"><label for="rngWidth">Largura do texto</label><output id="outWidth">86%</output></div>
+        <input type="range" id="rngWidth" min="55" max="100" step="1" value="86">
+      </div>
+
+      <label class="toggle-row">
+        <span class="t-text"><b>Espelhar horizontal</b><span>Para ler no vidro do teleprompter. Deixe ligado.</span></span>
+        <span class="switch"><input type="checkbox" id="tglMirrorH" checked><i></i></span>
+      </label>
+      <label class="toggle-row">
+        <span class="t-text"><b>Espelhar vertical</b><span>Só para prompts que refletem de cima para baixo.</span></span>
+        <span class="switch"><input type="checkbox" id="tglMirrorV"><i></i></span>
+      </label>
+      <label class="toggle-row">
+        <span class="t-text"><b>Guia de leitura</b><span>Setas no centro marcando a linha que você está lendo.</span></span>
+        <span class="switch"><input type="checkbox" id="tglGuide" checked><i></i></span>
+      </label>
+      <label class="toggle-row">
+        <span class="t-text"><b>Contagem 3, 2, 1</b><span>Tempo para se posicionar antes de o texto andar.</span></span>
+        <span class="switch"><input type="checkbox" id="tglCountdown" checked><i></i></span>
+      </label>
+
+      <div class="field" style="margin-top:18px">
+        <div class="field-head"><label>Cor da letra</label></div>
+        <div class="swatches" role="group" aria-label="Cor da letra">
+          <button type="button" class="swatch" data-color="#ffffff" style="color:#fff" aria-pressed="true" aria-label="Branco">A</button>
+          <button type="button" class="swatch" data-color="#ffd60a" style="color:#ffd60a" aria-pressed="false" aria-label="Amarelo">A</button>
+          <button type="button" class="swatch" data-color="#67e8f9" style="color:#67e8f9" aria-pressed="false" aria-label="Ciano">A</button>
+          <button type="button" class="swatch" data-color="#a7f3d0" style="color:#a7f3d0" aria-pressed="false" aria-label="Verde claro">A</button>
+        </div>
+      </div>
+
+      <div class="mirror-preview" aria-hidden="true">
+        <div class="mp-label">Prévia no celular</div>
+        <div class="mp-text" id="mpText">Olhe para a lente<br>e fale com calma.</div>
+        <div class="mp-note" id="mpNote">Invertido aqui = normal no vidro do prompt.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="startbar">
+  <div class="startbar-inner">
+    <span class="start-meta" id="startMeta">Espelhado · velocidade 30</span>
+    <button class="start-btn" id="btnStart" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+      <span id="startLabel">Iniciar leitura por voz</span>
+    </button>
+  </div>
+</div>
+
+<!-- Prompter stage -->
+<div class="stage" id="stage" role="dialog" aria-label="Tela de leitura do teleprompter">
+ <div class="stage-rot" id="stageRot">
+  <div class="progress"><i id="progressBar"></i></div>
+  <div class="mirror-wrap" id="mirrorWrap">
+    <div class="track" id="track"></div>
+  </div>
+  <div class="guide" id="guide">
+    <div class="line"></div>
+    <div class="arrow left"></div>
+    <div class="arrow right"></div>
+  </div>
+
+  <div class="stage-top" id="stageTop">
+    <span class="clock"><span id="clockElapsed">0:00</span> <span>/</span> <span id="clockLeft">-0:00</span></span>
+    <span class="spacer"></span>
+    <button class="ctl small" id="btnExit" type="button" aria-label="Sair da leitura">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="toast" id="stageToast"></div>
+
+  <div class="voice-dot" id="voiceDot" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+  </div>
+
+  <div class="stage-ui" id="stageUi">
+    <div class="heard" id="heardText" aria-live="polite"></div>
+    <div class="ctl-row">
+      <div class="ctl-group">
+        <button class="ctl" id="btnRestart" type="button" aria-label="Voltar ao início">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button><span class="ctl-label">Início</span>
+      </div>
+      <div class="ctl-group">
+        <button class="ctl" id="btnSlower" type="button" aria-label="Mais lento">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button><span class="ctl-label" id="labelSlower">Voltar</span>
+      </div>
+      <div class="ctl-group">
+        <button class="ctl main" id="btnPlayPause" type="button" aria-label="Pausar ou continuar">
+          <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button><span class="ctl-label" id="playLabel">Pausar</span>
+      </div>
+      <div class="ctl-group">
+        <button class="ctl" id="btnFaster" type="button" aria-label="Mais rápido">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button><span class="ctl-label" id="labelFaster">Avançar</span>
+      </div>
+      <div class="ctl-group">
+        <button class="ctl" id="btnFont" type="button" aria-label="Aumentar a letra">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16"/><path d="M7.5 14h9"/></svg>
+        </button><span class="ctl-label">Letra</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="countdown" id="countdown"><b id="countNum">3</b></div>
+
+  <div class="endcard" id="endcard">
+    <div class="box">
+      <h3>Fim do roteiro</h3>
+      <p>Leitura concluída. Quer gravar de novo?</p>
+      <button class="again" id="btnAgain" type="button">Ler novamente</button>
+      <button class="exit" id="btnEndExit" type="button">Voltar ao editor</button>
+    </div>
+  </div>
+ </div>
+</div>
+
+<div class="app-toast" id="appToast"><span id="appToastText"></span><button type="button" id="appToastBtn" style="display:none">Desfazer</button></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    speed:30, font:44, line:1.4, width:86,
+    mirrorH:true, mirrorV:false, guide:true, countdown:true,
+    color:"#ffffff", voice:true, lang:"pt-BR", rotation:0
+  };
+  var playing=false, pos=0, maxPos=0, rafId=null, lastTs=null;
+  var elapsed=0, hideTimer=null, toastTimer=null, countTimer=null, wakeLock=null;
+  var clearedBackup=null, appToastTimer=null;
+
+  /* leitura por voz (Web Speech API do navegador) */
+  var voiceSupported = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  var recognition=null, listening=false, wantListening=false;
+  var testMode=false, testHeard=false, testTimer=null, countdownActive=false;
+  var voiceWords=[], voiceIndex=0, paintedIndex=-1, targetPos=0;
+  var processedCounts={}, restartTimes=[];
+
+  var scriptEl=$("script"), stage=$("stage"), track=$("track"), mirrorWrap=$("mirrorWrap");
+
+  function fmtTime(sec){
+    sec=Math.max(0,Math.round(sec));
+    var m=Math.floor(sec/60), s=sec%60;
+    return m+":"+(s<10?"0":"")+s;
+  }
+  function speedPx(){ return 5 + state.speed*0.9; } // px por segundo
+
+  function updateStats(){
+    var words = scriptEl.value.trim() ? scriptEl.value.trim().split(/\s+/).length : 0;
+    $("statWords").textContent = words;
+    $("statTime").textContent = fmtTime(words/140*60);
+    $("statSpeed").textContent = state.speed;
+    var mirrorTxt = (state.mirrorH||state.mirrorV) ? "Espelhado" : "Sem espelho";
+    $("startMeta").textContent = mirrorTxt+" · velocidade "+state.speed;
+    $("mirrorPill").innerHTML = (state.mirrorH||state.mirrorV)
+      ? "<strong>Espelhado</strong>&nbsp;· pronto para o vidro"
+      : "<strong>Sem espelho</strong>&nbsp;· leitura direta na tela";
+  }
+
+  function updatePreview(){
+    var sx = state.mirrorH ? -1 : 1, sy = state.mirrorV ? -1 : 1;
+    $("mpText").style.transform = "scale("+sx+","+sy+")";
+    $("mpText").style.color = state.color;
+    $("mpNote").textContent = (state.mirrorH||state.mirrorV)
+      ? "Invertido aqui = normal no vidro do prompt."
+      : "Espelho desligado: leitura direta na tela do celular.";
+  }
+
+  /* ---------- settings bindings ---------- */
+  function bindRange(id, outId, apply){
+    var el=$(id);
+    el.addEventListener("input", function(){ apply(parseFloat(el.value)); $(outId).textContent = el.dataset.fmt ? el.dataset.fmt : el.value; refreshStageStyle(); updateStats(); });
+  }
+  $("rngSpeed").addEventListener("input", function(){ state.speed=+this.value; $("outSpeed").textContent=this.value; updateStats(); });
+  $("rngFont").addEventListener("input", function(){ state.font=+this.value; $("outFont").textContent=this.value; refreshStageStyle(); });
+  $("rngLine").addEventListener("input", function(){ state.line=+this.value/100; $("outLine").textContent=state.line.toFixed(2).replace(".",",").replace(/0$/,""); refreshStageStyle(); });
+  $("rngWidth").addEventListener("input", function(){ state.width=+this.value; $("outWidth").textContent=this.value+"%"; refreshStageStyle(); });
+
+  $("tglMirrorH").addEventListener("change", function(){ state.mirrorH=this.checked; updatePreview(); updateStats(); refreshStageStyle(); });
+  $("tglMirrorV").addEventListener("change", function(){ state.mirrorV=this.checked; updatePreview(); updateStats(); refreshStageStyle(); });
+  $("tglGuide").addEventListener("change", function(){ state.guide=this.checked; $("guide").classList.toggle("off", !state.guide); });
+  $("tglCountdown").addEventListener("change", function(){ state.countdown=this.checked; });
+
+  /* ---------- leitura por voz: interface ---------- */
+  function defaultVoiceStatus(){
+    if(!voiceSupported) return "Este navegador não reconhece voz. Abra esta página no Chrome (Android) ou no Safari atualizado, permita o microfone e tente de novo. Sem voz, a rolagem automática continua funcionando.";
+    if(state.voice) return "Ligado: ao iniciar, permita o microfone. O texto só anda quando você fala e destaca a palavra atual.";
+    return "Desligado: o texto rola sozinho na velocidade escolhida nos ajustes.";
+  }
+  function setVoiceStatus(msg, kind){
+    $("voiceStatusText").textContent=msg;
+    $("voiceStatus").dataset.kind=kind||"idle";
+  }
+  function updateVoiceUI(){
+    $("tglVoice").checked=state.voice;
+    $("fieldSpeed").classList.toggle("dim", state.voice && voiceSupported);
+    $("testMicLabel").textContent=testMode ? "Parar teste" : "Testar microfone";
+    $("startLabel").textContent=(state.voice && voiceSupported) ? "Iniciar leitura por voz" : "Iniciar leitura";
+    var voiceStage=state.voice && voiceSupported;
+    $("labelSlower").textContent=voiceStage ? "Voltar" : "Lento";
+    $("labelFaster").textContent=voiceStage ? "Avançar" : "Rápido";
+    $("btnSlower").setAttribute("aria-label", voiceStage ? "Voltar algumas palavras" : "Mais lento");
+    $("btnFaster").setAttribute("aria-label", voiceStage ? "Avançar algumas palavras" : "Mais rápido");
+    $("heardText").style.display=voiceStage ? "" : "none";
+    var dot=$("voiceDot");
+    dot.classList.toggle("on", voiceStage && stage.classList.contains("open"));
+    dot.classList.toggle("listening", listening);
+  }
+  $("tglVoice").addEventListener("change", function(){
+    state.voice=this.checked;
+    if(!state.voice && testMode) stopTest();
+    setVoiceStatus(defaultVoiceStatus(), !voiceSupported ? "error" : (state.voice ? "ok" : "idle"));
+    updateVoiceUI();
+  });
+  $("selLang").addEventListener("change", function(){
+    state.lang=this.value;
+    if(recognition) recognition.lang=state.lang;
+  });
+  /* ---------- rotação da tela (celular deitado no prompt) ---------- */
+  function isSideways(){ return state.rotation===90 || state.rotation===270; }
+  function viewW(){
+    var w=stage.clientWidth||window.innerWidth, h=stage.clientHeight||window.innerHeight;
+    return isSideways() ? h : w;
+  }
+  function viewH(){
+    var w=stage.clientWidth||window.innerWidth, h=stage.clientHeight||window.innerHeight;
+    return isSideways() ? w : h;
+  }
+  function updateStageGeom(){
+    stage.classList.toggle("landscape-geom", isSideways() || window.innerWidth>window.innerHeight);
+  }
+  function setRotation(deg){
+    state.rotation=((deg%360)+360)%360;
+    var rot=$("stageRot");
+    rot.style.transform="translate(-50%,-50%) rotate("+state.rotation+"deg)";
+    rot.classList.toggle("sideways", isSideways());
+    updateStageGeom();
+    if(stage.classList.contains("open")) refreshStageStyle();
+  }
+  /* Ao iniciar, a leitura já fica na horizontal, sem opções para escolher:
+     se a tela ainda está em pé, gira a leitura deitada; se o aparelho já
+     está deitado (rotação automática ou trava de orientação), mantém sem
+     giro. Reavalia a cada mudança de orientação durante a leitura. */
+  function applyAutoLandscape(){
+    var target = window.innerHeight > window.innerWidth ? 90 : 0;
+    if(target!==state.rotation) setRotation(target);
+    else updateStageGeom();
+  }
+  function lockLandscape(){
+    /* tela cheia + trava na horizontal onde o aparelho permite (Android);
+       onde não permite (ex.: iPhone), o giro automático acima resolve */
+    try{
+      var fs = document.fullscreenElement ? Promise.resolve()
+        : document.documentElement.requestFullscreen();
+      Promise.resolve(fs).then(function(){
+        if(window.screen && screen.orientation && screen.orientation.lock){
+          return screen.orientation.lock("landscape");
+        }
+      }).catch(function(){});
+    }catch(e){}
+  }
+
+  $("btnTestMic").addEventListener("click", function(){
+    if(testMode){ stopTest(); return; }
+    if(!voiceSupported){
+      setVoiceStatus(defaultVoiceStatus(), "error");
+      return;
+    }
+    testMode=true; testHeard=false; wantListening=false;
+    setVoiceStatus("Ouvindo… fale uma frase do seu roteiro.", "listening");
+    updateVoiceUI();
+    if(!startRecognition()){
+      testMode=false; updateVoiceUI();
+      return;
+    }
+    clearTimeout(testTimer);
+    testTimer=setTimeout(stopTest, 9000);
+  });
+  function stopTest(){
+    clearTimeout(testTimer);
+    if(testMode){
+      testMode=false;
+      stopRecognition();
+      if(!testHeard) setVoiceStatus(defaultVoiceStatus(), state.voice ? "ok" : "idle");
+    }
+    updateVoiceUI();
+  }
+
+  var swatches=document.querySelectorAll(".swatch");
+  swatches.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      swatches.forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
+      state.color=btn.dataset.color; updatePreview(); refreshStageStyle();
+    });
+  });
+
+  scriptEl.addEventListener("input", updateStats);
+
+  /* ---------- editor actions ---------- */
+  function showAppToast(msg, undo){
+    $("appToastText").textContent=msg;
+    $("appToastBtn").style.display = undo ? "" : "none";
+    $("appToast").classList.add("on");
+    clearTimeout(appToastTimer);
+    appToastTimer=setTimeout(function(){ $("appToast").classList.remove("on"); }, 5000);
+  }
+  $("appToastBtn").addEventListener("click", function(){
+    if(clearedBackup!==null){ scriptEl.value=clearedBackup; clearedBackup=null; updateStats(); }
+    $("appToast").classList.remove("on");
+  });
+  $("btnClear").addEventListener("click", function(){
+    if(!scriptEl.value.trim()){ showAppToast("O roteiro já está vazio."); return; }
+    clearedBackup=scriptEl.value; scriptEl.value=""; updateStats(); scriptEl.focus();
+    showAppToast("Roteiro apagado.", true);
+  });
+  $("btnImport").addEventListener("click", function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function(){
+    var f=this.files && this.files[0]; if(!f) return;
+    var reader=new FileReader();
+    reader.onload=function(){ scriptEl.value=String(reader.result||""); updateStats(); showAppToast("Roteiro aberto: "+f.name); };
+    reader.readAsText(f);
+    this.value="";
+  });
+  $("btnDownload").addEventListener("click", function(){
+    if(!scriptEl.value.trim()){ showAppToast("Escreva o roteiro antes de salvar."); return; }
+    var blob=new Blob([scriptEl.value],{type:"text/plain;charset=utf-8"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="roteiro-teleprompter.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    showAppToast("Roteiro salvo em .txt no seu aparelho.");
+  });
+  $("btnFullscreen").addEventListener("click", function(){
+    if(document.fullscreenElement){ document.exitFullscreen().catch(function(){}); }
+    else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen().catch(function(){ showAppToast("Tela cheia não disponível aqui — a leitura já abre em tela inteira."); }); }
+  });
+
+  /* ---------- prompter rendering ---------- */
+  function escapeHtml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function renderInline(text){
+    var html=escapeHtml(text);
+    html=html.replace(/\*\*([^*]+)\*\*/g,'<span class="hl">$1</span>');
+    html=html.replace(/\[pausa\]/gi,'<span class="pause-tag">PAUSA</span>');
+    return html;
+  }
+  /* ---------- palavras do roteiro (para acompanhar a voz) ---------- */
+  var NUMBER_WORDS={zero:"0",um:"1",uma:"1",dois:"2",duas:"2",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8",nove:"9",dez:"10",onze:"11",doze:"12",treze:"13",catorze:"14",quatorze:"14",quinze:"15",dezesseis:"16",dezessete:"17",dezoito:"18",dezenove:"19",vinte:"20",trinta:"30",quarenta:"40",cinquenta:"50",sessenta:"60",setenta:"70",oitenta:"80",noventa:"90",cem:"100",cento:"100",mil:"1000"};
+  var SPOKEN_ALIASES={pra:"para",pro:"para",pras:"para",pros:"para",ta:"esta",to:"estou",vc:"voce",tb:"tambem"};
+  var FILLER_WORDS={ah:1,eh:1,hum:1,uhum:1,aham:1,mm:1};
+  function normalizeWord(w){
+    var s=String(w||"").toLowerCase();
+    if(s.normalize) s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    s=s.replace(/[^a-z0-9]/g,"");
+    if(NUMBER_WORDS[s]) return NUMBER_WORDS[s];
+    if(SPOKEN_ALIASES[s]) return SPOKEN_ALIASES[s];
+    return s;
+  }
+  function renderWords(text){
+    var html="", hl=false;
+    function renderToken(token){
+      token.split(/(-)/).forEach(function(sub){
+        if(sub==="-"){ html+="-"; return; }
+        if(!sub) return;
+        var starts=sub.indexOf("**")===0;
+        var ends=sub.length>2 && sub.lastIndexOf("**")===sub.length-2;
+        var clean=sub.replace(/\*\*/g,"");
+        if(starts) hl=true;
+        if(clean){
+          var norm=normalizeWord(clean);
+          if(norm) html+='<span class="w'+(hl?" hl":"")+'" data-norm="'+norm+'">'+escapeHtml(clean)+"</span>";
+          else html+=escapeHtml(clean);
+        }
+        if(ends) hl=false;
+      });
+    }
+    text.split(/(\s+)/).forEach(function(part){
+      if(!part) return;
+      if(/^\s+$/.test(part)){ html+=" "; return; }
+      part.split(/(\[pausa\])/i).forEach(function(seg){
+        if(!seg) return;
+        if(/^\[pausa\]$/i.test(seg)) html+='<span class="pause-tag">PAUSA</span>';
+        else renderToken(seg);
+      });
+    });
+    return html;
+  }
+  function buildTrack(){
+    var raw=scriptEl.value.trim();
+    if(!raw) raw="Escreva seu roteiro no editor para começar.";
+    var paras=raw.split(/\n\s*\n|\n/);
+    var html="";
+    paras.forEach(function(p){
+      p=p.trim(); if(!p) return;
+      if(p.charAt(0)==="#"){ html+='<p class="scene">'+renderInline(p.replace(/^#+\s*/,""))+"</p>"; }
+      else{ html+="<p>"+renderWords(p)+"</p>"; }
+    });
+    track.innerHTML=html;
+    voiceWords=[]; voiceIndex=0; paintedIndex=-1; targetPos=0;
+    track.querySelectorAll(".w").forEach(function(el){
+      voiceWords.push({el:el, norm:el.getAttribute("data-norm")||""});
+    });
+    if(state.voice && voiceSupported) paintWords();
+  }
+  function paintWords(){
+    if(!voiceWords.length) return;
+    var from=Math.max(0, Math.min(paintedIndex, voiceIndex)-1);
+    var to=Math.min(voiceWords.length-1, Math.max(paintedIndex, voiceIndex)+1);
+    for(var i=from;i<=to;i++){
+      voiceWords[i].el.classList.toggle("read", i<voiceIndex);
+      voiceWords[i].el.classList.toggle("current", i===voiceIndex);
+    }
+    paintedIndex=voiceIndex;
+  }
+  function syncTargetToWord(snap){
+    if(!voiceWords.length){ targetPos=0; if(snap) pos=0; return; }
+    var idx=Math.min(voiceIndex, voiceWords.length-1);
+    var el=voiceWords[idx].el;
+    targetPos=el.offsetTop + el.offsetHeight/2 - viewH()/2;
+    targetPos=Math.min(Math.max(0,targetPos), maxPos||0);
+    if(snap) pos=targetPos;
+  }
+  function resetVoicePosition(){
+    voiceIndex=0; targetPos=0;
+    if(state.voice && voiceSupported) paintWords();
+  }
+  function jumpWords(delta){
+    if(!voiceWords.length) return;
+    voiceIndex=Math.min(Math.max(0, voiceIndex+delta), voiceWords.length);
+    paintWords(); syncTargetToWord(!playing); applyPos();
+    showStageToast(delta<0 ? "Voltou "+Math.abs(delta)+" palavras" : "Avançou "+delta+" palavras");
+  }
+  function syncIndexFromPos(){
+    if(!voiceWords.length) return;
+    var center=pos + viewH()/2;
+    var idx=voiceWords.length-1;
+    for(var i=0;i<voiceWords.length;i++){
+      var el=voiceWords[i].el;
+      if(el.offsetTop + el.offsetHeight/2 >= center){ idx=i; break; }
+    }
+    voiceIndex=idx; targetPos=pos; paintWords();
+  }
+
+  /* ---------- reconhecimento e casamento com o roteiro ---------- */
+  function levenshtein(a,b){
+    if(Math.abs(a.length-b.length)>2) return 99;
+    var prev=[], cur=[], i, j;
+    for(j=0;j<=b.length;j++) prev[j]=j;
+    for(i=1;i<=a.length;i++){
+      cur[0]=i;
+      for(j=1;j<=b.length;j++){
+        cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));
+      }
+      var tmp=prev; prev=cur; cur=tmp;
+    }
+    return prev[b.length];
+  }
+  function wordsMatch(spoken, script){
+    if(!spoken || !script) return false;
+    if(spoken===script) return true;
+    var min=Math.min(spoken.length, script.length);
+    if(min>=5 && Math.abs(spoken.length-script.length)<=2 &&
+       (spoken.indexOf(script)===0 || script.indexOf(spoken)===0)) return true;
+    if(min>=5){
+      var d=levenshtein(spoken, script);
+      if(d<=1) return true;
+      if(min>=9 && d<=2) return true;
+    }
+    return false;
+  }
+  function advanceWithTokens(tokens){
+    tokens=tokens.filter(function(t){ return t && !FILLER_WORDS[t]; });
+    var t=0, advanced=false;
+    while(t<tokens.length && voiceIndex<voiceWords.length){
+      var s=tokens[t];
+      if(wordsMatch(s, voiceWords[voiceIndex].norm)){
+        voiceIndex++; t++; advanced=true; continue;
+      }
+      /* pulou uma palavra do roteiro (ou o reconhecimento perdeu uma) */
+      if(voiceIndex+1<voiceWords.length && wordsMatch(s, voiceWords[voiceIndex+1].norm) &&
+         (s.length>=4 || (t+1<tokens.length && voiceIndex+2<voiceWords.length &&
+           wordsMatch(tokens[t+1], voiceWords[voiceIndex+2].norm)))){
+        voiceIndex+=2; t++; advanced=true; continue;
+      }
+      /* improvisou ou pulou um trecho: procura a frase um pouco à frente */
+      var jumped=false;
+      var maxK=Math.min(voiceWords.length-1, voiceIndex+16);
+      for(var k=voiceIndex+2;k<=maxK;k++){
+        if(!wordsMatch(s, voiceWords[k].norm)) continue;
+        if(t+1<tokens.length){
+          if(k+1<voiceWords.length && wordsMatch(tokens[t+1], voiceWords[k+1].norm)){
+            voiceIndex=k+2; t+=2; advanced=true; jumped=true; break;
+          }
+        }else if(s.length>=6){
+          voiceIndex=k+1; t++; advanced=true; jumped=true; break;
+        }
+      }
+      if(jumped) continue;
+      t++; /* palavra fora do roteiro: ignora e espera a próxima */
+    }
+    if(advanced){
+      paintWords(); syncTargetToWord(false); applyPos();
+    }
+  }
+  function ensureRecognition(){
+    if(!voiceSupported) return null;
+    if(recognition) return recognition;
+    var SR=window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition=new SR();
+    recognition.continuous=true;
+    recognition.interimResults=true;
+    recognition.maxAlternatives=1;
+    recognition.onstart=function(){ listening=true; updateVoiceUI(); };
+    recognition.onresult=handleRecResult;
+    recognition.onerror=handleRecError;
+    recognition.onend=handleRecEnd;
+    return recognition;
+  }
+  function startRecognition(){
+    var rec=ensureRecognition();
+    if(!rec) return false;
+    if(listening) return true;
+    rec.lang=state.lang;
+    processedCounts={};
+    try{ rec.start(); return true; }
+    catch(e){
+      setVoiceStatus("Não consegui abrir o microfone. Toque em Testar microfone para verificar a permissão.", "error");
+      return false;
+    }
+  }
+  function stopRecognition(){
+    if(recognition && listening){
+      try{ recognition.stop(); }catch(e){}
+    }
+    listening=false;
+    updateVoiceUI();
+  }
+  function handleRecResult(e){
+    restartTimes=[];
+    var heard="";
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      var res=e.results[i];
+      var transcript=(res[0] && res[0].transcript) || "";
+      if(transcript.trim()) heard=transcript.trim();
+      if(testMode) continue;
+      var tokens=transcript.trim().split(/\s+/).filter(Boolean);
+      if(!res.isFinal) tokens=tokens.slice(0,-1); /* última palavra ainda se formando */
+      if(countdownActive){ processedCounts[i]=tokens.length; continue; } /* ignora a fala da contagem */
+      var already=processedCounts[i]||0;
+      if(tokens.length>already){
+        var fresh=tokens.slice(already).map(normalizeWord);
+        processedCounts[i]=tokens.length;
+        advanceWithTokens(fresh);
+      }
+    }
+    if(heard && !countdownActive){
+      $("heardText").textContent="Ouvi: "+heard;
+      if(testMode){
+        testHeard=true;
+        setVoiceStatus("Ouvi: “"+heard+"” — microfone funcionando. Pode iniciar a leitura.", "ok");
+      }
+    }
+  }
+  function handleRecError(e){
+    var err=e && e.error;
+    if(err==="no-speech" || err==="aborted") return; /* o onend religa sozinho */
+    if(err==="not-allowed" || err==="service-not-allowed" || err==="audio-capture"){
+      wantListening=false;
+      if(testMode){ testMode=false; clearTimeout(testTimer); }
+      setVoiceStatus("Microfone bloqueado ou não encontrado. Permita o acesso ao microfone nas configurações do navegador/app e tente de novo.", "error");
+      if(stage.classList.contains("open")){
+        clearInterval(countTimer); countdownActive=false;
+        $("countdown").classList.remove("on");
+        pause(); showControls(false);
+        showStageToast("Microfone bloqueado — permita o acesso", 3200);
+      }
+      updateVoiceUI();
+      return;
+    }
+    if(err==="network"){
+      setVoiceStatus("Sem conexão para reconhecer a voz. Verifique a internet do celular.", "error");
+      if(stage.classList.contains("open")) showStageToast("Sem internet para a voz", 2600);
+    }
+  }
+  function handleRecEnd(){
+    listening=false;
+    if(testMode){
+      testMode=false; clearTimeout(testTimer);
+      if(!testHeard) setVoiceStatus(defaultVoiceStatus(), state.voice ? "ok" : "idle");
+      updateVoiceUI();
+      return;
+    }
+    updateVoiceUI();
+    if(wantListening && playing && state.voice && stage.classList.contains("open")){
+      var now=Date.now();
+      restartTimes=restartTimes.filter(function(ts){ return now-ts<10000; });
+      restartTimes.push(now);
+      if(restartTimes.length>7){
+        wantListening=false;
+        pause(); showControls(false);
+        showStageToast("Não consegui ouvir. Toque para tentar de novo.", 3200);
+        return;
+      }
+      setTimeout(function(){
+        if(wantListening && playing && stage.classList.contains("open")) startRecognition();
+      }, 300);
+    }
+  }
+  function refreshStageStyle(){
+    track.style.width=state.width+"%";
+    /* letra proporcional à tela (já considerando a rotação), sem estourar */
+    track.style.fontSize=Math.min(state.font, viewW()*0.118, viewH()*0.19)+"px";
+    track.style.lineHeight=state.line;
+    track.style.color=state.color;
+    var sx=state.mirrorH?-1:1, sy=state.mirrorV?-1:1;
+    mirrorWrap.style.transform="scale("+sx+","+sy+")";
+    measure();
+    if(stage.classList.contains("open") && state.voice && voiceSupported && voiceWords.length){
+      syncTargetToWord(true); /* mantém a palavra atual no centro ao mudar fonte/largura */
+    }
+    applyPos();
+  }
+  function measure(){
+    maxPos=Math.max(0, track.scrollHeight - viewH() + viewH()*0.10);
+  }
+  function applyPos(){
+    pos=Math.min(Math.max(0,pos), maxPos||0);
+    track.style.transform="translateY("+(-pos)+"px)";
+    var pct, leftSec;
+    if(state.voice && voiceSupported && voiceWords.length){
+      pct=voiceIndex/voiceWords.length*100;
+      leftSec=(voiceWords.length-voiceIndex)/140*60;
+    }else{
+      pct=maxPos>0 ? (pos/maxPos*100) : 0;
+      leftSec=maxPos>0 ? (maxPos-pos)/speedPx() : 0;
+    }
+    $("progressBar").style.width=pct+"%";
+    $("clockElapsed").textContent=fmtTime(elapsed);
+    $("clockLeft").textContent="-"+fmtTime(leftSec);
+  }
+
+  function showStageToast(msg, ms){
+    var t=$("stageToast"); t.textContent=msg; t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ t.classList.remove("on"); }, ms||1400);
+  }
+  function setPlayingUI(){
+    $("iconPause").style.display=playing?"":"none";
+    $("iconPlay").style.display=playing?"none":"";
+    $("playLabel").textContent=playing?"Pausar":"Continuar";
+  }
+  function showControls(autoHide){
+    $("stageUi").classList.remove("hidden");
+    $("stageTop").classList.remove("hidden");
+    clearTimeout(hideTimer);
+    if(autoHide && playing){
+      hideTimer=setTimeout(function(){
+        $("stageUi").classList.add("hidden");
+        $("stageTop").classList.add("hidden");
+      }, 2800);
+    }
+  }
+
+  function tick(ts){
+    if(!playing) return;
+    if(lastTs===null) lastTs=ts;
+    var dt=(ts-lastTs)/1000; lastTs=ts;
+    if(dt>0.25) dt=0.25;
+    elapsed+=dt;
+    if(state.voice && voiceSupported){
+      /* modo voz: o texto desliza até a palavra que você está falando e espera */
+      var diff=targetPos-pos;
+      if(Math.abs(diff)>0.5) pos+=diff*Math.min(1, dt*5);
+      else pos=targetPos;
+      applyPos();
+      if(voiceWords.length && voiceIndex>=voiceWords.length && Math.abs(targetPos-pos)<2){
+        pause();
+        $("endcard").classList.add("on");
+        showControls(false);
+        return;
+      }
+      rafId=requestAnimationFrame(tick);
+      return;
+    }
+    pos+=speedPx()*dt;
+    if(pos>=maxPos){
+      pos=maxPos; applyPos(); pause();
+      $("endcard").classList.add("on");
+      showControls(false);
+      return;
+    }
+    applyPos();
+    rafId=requestAnimationFrame(tick);
+  }
+  function play(){
+    if(playing) return;
+    if(state.voice && voiceSupported){
+      if(voiceWords.length && voiceIndex>=voiceWords.length){
+        resetVoicePosition(); pos=0; elapsed=0;
+      }
+    }else if(pos>=maxPos && maxPos>0){ pos=0; elapsed=0; }
+    $("endcard").classList.remove("on");
+    playing=true; lastTs=null; setPlayingUI(); showControls(true);
+    if(state.voice){
+      if(voiceSupported){
+        wantListening=true;
+        if(startRecognition()) showStageToast("Ouvindo você… fale normalmente");
+      }else{
+        showStageToast("Voz não suportada neste navegador — rolagem manual", 3000);
+      }
+    }
+    updateVoiceUI();
+    rafId=requestAnimationFrame(tick);
+  }
+  function pause(){
+    playing=false; wantListening=false; stopRecognition();
+    setPlayingUI(); showControls(false);
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId=null; lastTs=null;
+    updateVoiceUI();
+  }
+  function togglePlay(){ playing ? pause() : play(); }
+
+  function requestWake(){
+    if(navigator.wakeLock && navigator.wakeLock.request){
+      navigator.wakeLock.request("screen").then(function(wl){ wakeLock=wl; }).catch(function(){});
+    }
+  }
+  function releaseWake(){
+    if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock=null; }
+  }
+
+  function startReading(){
+    if(!scriptEl.value.trim()){
+      showAppToast("Escreva ou cole o roteiro antes de iniciar.");
+      scriptEl.focus(); return;
+    }
+    if(testMode) stopTest();
+    buildTrack();
+    stage.classList.add("open");
+    document.body.style.overflow="hidden";
+    pos=0; elapsed=0;
+    $("heardText").textContent=state.voice && voiceSupported ? "Fale a primeira frase do roteiro…" : "";
+    applyAutoLandscape();
+    refreshStageStyle();
+    requestWake();
+    lockLandscape();
+    pause(); setPlayingUI(); updateVoiceUI();
+    /* abre o microfone já no toque do botão (permissão) e ignora a fala da contagem */
+    if(state.voice && voiceSupported){
+      wantListening=true;
+      startRecognition();
+    }
+    if(state.countdown){
+      countdownActive=true;
+      var n=3;
+      $("countNum").textContent=n;
+      $("countdown").classList.add("on");
+      showControls(false);
+      clearInterval(countTimer);
+      countTimer=setInterval(function(){
+        n--;
+        if(n<=0){
+          clearInterval(countTimer);
+          countdownActive=false;
+          $("countdown").classList.remove("on");
+          play();
+        }else{
+          $("countNum").textContent=n;
+        }
+      }, 750);
+    }else{
+      play();
+    }
+  }
+  function exitReading(){
+    clearInterval(countTimer);
+    countdownActive=false;
+    $("countdown").classList.remove("on");
+    $("endcard").classList.remove("on");
+    pause();
+    stage.classList.remove("open");
+    setRotation(0);
+    document.body.style.overflow="";
+    updateVoiceUI();
+    releaseWake();
+    try{ if(window.screen && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+    if(document.fullscreenElement){ document.exitFullscreen().catch(function(){}); }
+  }
+
+  $("btnStart").addEventListener("click", startReading);
+  $("btnExit").addEventListener("click", exitReading);
+  $("btnEndExit").addEventListener("click", exitReading);
+  $("btnAgain").addEventListener("click", function(){
+    $("endcard").classList.remove("on");
+    resetVoicePosition();
+    pos=0; elapsed=0; applyPos(); play();
+  });
+  $("btnPlayPause").addEventListener("click", function(e){ e.stopPropagation(); togglePlay(); });
+  $("btnRestart").addEventListener("click", function(e){
+    e.stopPropagation(); resetVoicePosition();
+    pos=0; elapsed=0; applyPos();
+    $("endcard").classList.remove("on"); showStageToast("Voltou ao início"); showControls(true);
+  });
+  function changeSpeed(delta){
+    state.speed=Math.min(100,Math.max(1,state.speed+delta));
+    $("rngSpeed").value=state.speed; $("outSpeed").textContent=state.speed;
+    updateStats(); applyPos();
+    showStageToast("Velocidade "+state.speed);
+  }
+  $("btnSlower").addEventListener("click", function(e){
+    e.stopPropagation();
+    if(state.voice && voiceSupported) jumpWords(-8); else changeSpeed(-4);
+    showControls(true);
+  });
+  $("btnFaster").addEventListener("click", function(e){
+    e.stopPropagation();
+    if(state.voice && voiceSupported) jumpWords(8); else changeSpeed(4);
+    showControls(true);
+  });
+  $("btnFont").addEventListener("click", function(e){
+    e.stopPropagation();
+    state.font = state.font>=72 ? 34 : state.font+6;
+    $("rngFont").value=state.font; $("outFont").textContent=state.font;
+    refreshStageStyle();
+    showStageToast("Letra "+state.font);
+    showControls(true);
+  });
+
+  /* tap to pause/play + drag to scrub */
+  var drag=null;
+  stage.addEventListener("pointerdown", function(e){
+    if(e.target.closest("button") || e.target.closest(".endcard")) return;
+    drag={x:e.clientX, y:e.clientY, startPos:pos, moved:false, wasPlaying:playing};
+  });
+  stage.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    /* deslocamento ao longo do texto, já considerando a rotação da tela */
+    var localDy = state.rotation===90 ? -dx
+                : state.rotation===180 ? -dy
+                : state.rotation===270 ? dx
+                : dy;
+    if(Math.abs(localDy)>8){
+      drag.moved=true;
+      if(playing) pause();
+      pos=drag.startPos + (state.mirrorV ? localDy : -localDy);
+      applyPos();
+    }
+  });
+  stage.addEventListener("pointerup", function(e){
+    if(!drag) return;
+    var wasDrag=drag.moved, wasPlaying=drag.wasPlaying;
+    drag=null;
+    if(e.target.closest("button") || e.target.closest(".endcard")) return;
+    if($("countdown").classList.contains("on")) return;
+    if(wasDrag){
+      if(state.voice && voiceSupported) syncIndexFromPos();
+      showControls(false);
+      if(wasPlaying) showStageToast(state.voice && voiceSupported ? "Toque para voltar a ouvir" : "Toque para continuar");
+    }else{
+      togglePlay();
+    }
+  });
+  stage.addEventListener("wheel", function(e){
+    e.preventDefault();
+    pos+=e.deltaY; applyPos();
+    if(state.voice && voiceSupported) syncIndexFromPos();
+  }, {passive:false});
+
+  function onViewportChange(){
+    if(stage.classList.contains("open")){
+      applyAutoLandscape();
+      refreshStageStyle();
+    }else{
+      updateStageGeom();
+    }
+  }
+  window.addEventListener("resize", onViewportChange);
+  window.addEventListener("orientationchange", function(){
+    setTimeout(onViewportChange, 250);
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden && playing) pause();
+    else if(!document.hidden && stage.classList.contains("open")) requestWake();
+  });
+
+  document.addEventListener("keydown", function(e){
+    if(!stage.classList.contains("open")) return;
+    if(e.code==="Space"){ e.preventDefault(); togglePlay(); }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); if(state.voice && voiceSupported) jumpWords(8); else changeSpeed(4); showControls(true); }
+    else if(e.key==="ArrowDown"){ e.preventDefault(); if(state.voice && voiceSupported) jumpWords(-8); else changeSpeed(-4); showControls(true); }
+    else if(e.key==="Home"){ resetVoicePosition(); pos=0; elapsed=0; applyPos(); }
+    else if(e.key==="End"){ pos=maxPos; if(state.voice && voiceSupported) syncIndexFromPos(); applyPos(); }
+    else if(e.key==="Escape"){ exitReading(); }
+  });
+
+  updateStats();
+  updatePreview();
+  setVoiceStatus(defaultVoiceStatus(), !voiceSupported ? "error" : "ok");
+  updateVoiceUI();
+  setRotation(0);
+  $("guide").classList.toggle("off", !state.guide);
+})();
+</script>
+</body>
+</html>
